@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Job Application Tracker - Dashboard</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="dashboard-container">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h1>Job Tracker</h1>
+      </div>
+      <nav class="sidebar-nav">
+        <button class="nav-btn active" onclick="switchTab('applications')">
+          <span class="icon">📋</span> My Applications
+        </button>
+        <button class="nav-btn" onclick="switchTab('analytics')">
+          <span class="icon">📊</span> Analytics
+        </button>
+      </nav>
+      <div class="sidebar-footer">
+        <button class="btn btn-logout" onclick="logout()">Logout</button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Header -->
+      <div class="header">
+        <h2 id="page-title">My Applications</h2>
+        <button class="btn btn-primary" id="add-btn" onclick="showAddApplicationForm()">+ Add Application</button>
+      </div>
+
+      <!-- Applications Tab -->
+      <section id="applications-tab" class="tab-content active">
+        <div class="applications-section">
+          <!-- Add/Edit Form -->
+          <div id="form-container" class="form-container" style="display: none;">
+            <div class="form-card">
+              <h3 id="form-title">Add New Application</h3>
+              <form id="applicationForm">
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="submissionId">Submission ID *</label>
+                    <input type="text" id="submissionId" placeholder="Auto-generated" readonly>
+                  </div>
+                  <div class="form-group">
+                    <label for="jobTitle">Job Title *</label>
+                    <input type="text" id="jobTitle" placeholder="e.g., Software Engineer" required>
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="companyName">Company Name</label>
+                    <input type="text" id="companyName" placeholder="e.g., TechCorp">
+                  </div>
+                  <div class="form-group">
+                    <label for="submissionDate">Submission Date *</label>
+                    <input type="date" id="submissionDate" required>
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="status">Progress Status *</label>
+                    <select id="status" required>
+                      <option value="">Select Status</option>
+                      <option value="waiting-for-employer">Waiting for Employer</option>
+                      <option value="employer-responded">Employer Responded</option>
+                      <option value="for-interview">For Interview</option>
+                      <option value="negotiation">Negotiation</option>
+                      <option value="hired">Hired</option>
+                      <option value="rejected">Rejected</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="jobUrl">Job Posting URL</label>
+                    <input type="url" id="jobUrl" placeholder="https://...">
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="notes">Notes</label>
+                  <textarea id="notes" placeholder="Any additional notes..."></textarea>
+                </div>
+
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary" id="submit-btn">Save Application</button>
+                  <button type="button" class="btn btn-secondary" onclick="cancelForm()">Cancel</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Applications List -->
+          <div id="applications-list" class="applications-list">
+            <!-- Applications will be inserted here -->
+          </div>
+        </div>
+      </section>
+
+      <!-- Analytics Tab -->
+      <section id="analytics-tab" class="tab-content">
+        <div class="analytics-section">
+          <div class="analytics-grid">
+            <div class="analytics-card">
+              <div class="analytics-value" id="rejections-count">0</div>
+              <div class="analytics-label">Rejections</div>
+            </div>
+            <div class="analytics-card">
+              <div class="analytics-value" id="employer-pending-count">0</div>
+              <div class="analytics-label">Employer Pending</div>
+            </div>
+            <div class="analytics-card">
+              <div class="analytics-value" id="hired-count">0</div>
+              <div class="analytics-label">Hired 🎉</div>
+            </div>
+          </div>
+
+          <div class="analytics-chart">
+            <h3>Status Breakdown</h3>
+            <div id="status-breakdown" class="status-breakdown">
+              <!-- Status breakdown will be inserted here -->
+            </div>
+          </div>
+
+          <div class="analytics-details">
+            <h3>All Applications</h3>
+            <div id="analytics-table-container" class="analytics-table-container">
+              <!-- Applications table will be inserted here -->
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Edit Modal -->
+  <div id="editModal" class="modal" style="display: none;">
+    <div class="modal-content">
+      <span class="close-btn" onclick="closeEditModal()">&times;</span>
+      <h2>Edit Application</h2>
+      <form id="editApplicationForm">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="editSubmissionId">Submission ID *</label>
+            <input type="text" id="editSubmissionId" required>
+          </div>
+          <div class="form-group">
+            <label for="editJobTitle">Job Title *</label>
+            <input type="text" id="editJobTitle" required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="editCompanyName">Company Name</label>
+            <input type="text" id="editCompanyName">
+          </div>
+          <div class="form-group">
+            <label for="editSubmissionDate">Submission Date *</label>
+            <input type="date" id="editSubmissionDate" required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="editStatus">Progress Status *</label>
+            <select id="editStatus" required>
+              <option value="waiting-for-employer">Waiting for Employer</option>
+              <option value="employer-responded">Employer Responded</option>
+              <option value="for-interview">For Interview</option>
+              <option value="negotiation">Negotiation</option>
+              <option value="hired">Hired</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="editJobUrl">Job Posting URL</label>
+            <input type="url" id="editJobUrl">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="editNotes">Notes</label>
+          <textarea id="editNotes"></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Update Application</button>
+          <button type="button" class="btn btn-secondary" onclick="closeEditModal()">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

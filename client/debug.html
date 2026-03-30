@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Job Tracker Debug Console</title>
+    <style>
+        body {
+            font-family: monospace;
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 20px;
+            margin: 0;
+        }
+        .debug-container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        h2 {
+            color: #4ec9b0;
+            border-bottom: 2px solid #4ec9b0;
+            padding-bottom: 10px;
+        }
+        .section {
+            background: #252526;
+            padding: 15px;
+            margin: 20px 0;
+            border-left: 4px solid #007acc;
+            border-radius: 4px;
+        }
+        .log-line {
+            padding: 5px 0;
+            line-height: 1.5;
+        }
+        .success {
+            color: #4ec9b0;
+        }
+        .error {
+            color: #f48771;
+        }
+        .info {
+            color: #9cdcfe;
+        }
+        button {
+            background: #007acc;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-family: monospace;
+            margin: 10px 5px 10px 0;
+        }
+        button:hover {
+            background: #005a9e;
+        }
+        #logOutput {
+            background: #1e1e1e;
+            padding: 15px;
+            border-radius: 4px;
+            max-height: 500px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="debug-container">
+        <h1>Job Tracker - Debug Console</h1>
+        
+        <div class="section">
+            <h2>Quick Diagnostics</h2>
+            <button onclick="checkDOMElements()">Check DOM Elements</button>
+            <button onclick="checkTabState()">Check Tab State</button>
+            <button onclick="checkAnalyticsData()">Load Analytics Data</button>
+            <button onclick="runFullDiagnostics()">Run Full Diagnostics</button>
+            <button onclick="clearLogs()">Clear Logs</button>
+            <div id="logOutput"></div>
+        </div>
+
+        <div class="section">
+            <h2>Instructions</h2>
+            <p>
+                Click the buttons above to run diagnostics. This will show you detailed information
+                about the DOM elements, CSS styles, and analytics data loading process.
+            </p>
+            <p>
+                <strong>Expected flow:</strong>
+            </p>
+            <ol>
+                <li>Check DOM Elements - Verify all required HTML elements exist</li>
+                <li>Check Tab State - Verify analytics tab is showing/hiding correctly</li>
+                <li>Load Analytics Data - Verify backend API is returning data</li>
+                <li>Run Full Diagnostics - Complete end-to-end check</li>
+            </ol>
+        </div>
+    </div>
+
+    <script>
+        // Logger function
+        function log(message, type = 'info') {
+            const output = document.getElementById('logOutput');
+            const line = document.createElement('div');
+            line.className = `log-line ${type}`;
+            const timestamp = new Date().toLocaleTimeString();
+            line.textContent = `[${timestamp}] ${message}`;
+            output.appendChild(line);
+            output.scrollTop = output.scrollHeight;
+        }
+
+        function clearLogs() {
+            document.getElementById('logOutput').innerHTML = '';
+        }
+
+        // Check DOM Elements
+        function checkDOMElements() {
+            clearLogs();
+            log('=== Checking DOM Elements ===', 'info');
+            
+            const elements = [
+                'rejections-count',
+                'employer-pending-count',
+                'hired-count',
+                'status-breakdown',
+                'analytics-table-container',
+                'filter-app-id',
+                'filter-job-title'
+            ];
+
+            elements.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    log(`✅ ${id} - FOUND`, 'success');
+                    log(`   Tag: ${el.tagName}`, 'info');
+                    log(`   Content: ${el.textContent.substring(0, 50)}`, 'info');
+                } else {
+                    log(`❌ ${id} - NOT FOUND`, 'error');
+                }
+            });
+        }
+
+        // Check Tab State
+        function checkTabState() {
+            clearLogs();
+            log('=== Checking Tab State ===', 'info');
+            
+            const applicationsTab = document.getElementById('applications-tab');
+            const analyticsTab = document.getElementById('analytics-tab');
+            
+            if (applicationsTab) {
+                const display = window.getComputedStyle(applicationsTab).display;
+                const isActive = applicationsTab.classList.contains('active');
+                log(`Applications Tab: display=${display}, active=${isActive}`, 'info');
+            } else {
+                log('❌ Applications Tab not found', 'error');
+            }
+            
+            if (analyticsTab) {
+                const display = window.getComputedStyle(analyticsTab).display;
+                const isActive = analyticsTab.classList.contains('active');
+                log(`Analytics Tab: display=${display}, active=${isActive}`, 'info');
+            } else {
+                log('❌ Analytics Tab not found', 'error');
+            }
+        }
+
+        // Check Analytics Data
+        async function checkAnalyticsData() {
+            clearLogs();
+            log('=== Checking Analytics Data ===', 'info');
+            
+            try {
+                const token = localStorage.getItem('authToken');
+                if (!token) {
+                    log('❌ No auth token found - must be logged in', 'error');
+                    return;
+                }
+                log('✅ Auth token found', 'success');
+                
+                // Fetch analytics
+                const response = await fetch('http://localhost:3000/api/analytics', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                if (!response.ok) {
+                    log(`❌ API error: ${response.status}`, 'error');
+                    return;
+                }
+                
+                const analytics = await response.json();
+                log('✅ Analytics data received', 'success');
+                log(`   Total: ${analytics.total}`, 'info');
+                log(`   Rejections: ${analytics.rejections}`, 'info');
+                log(`   Employer Pending: ${analytics.employer_pending}`, 'info');
+                log(`   Hired: ${analytics.hired}`, 'info');
+                log(`   By Status: ${JSON.stringify(analytics.byStatus)}`, 'info');
+                
+            } catch (error) {
+                log(`❌ Error: ${error.message}`, 'error');
+            }
+        }
+
+        // Run Full Diagnostics
+        async function runFullDiagnostics() {
+            clearLogs();
+            log('=== Running Full Diagnostics ===', 'info');
+            
+            // 1. Check token
+            log('\n📊 1. Authentication Check', 'info');
+            const token = localStorage.getItem('authToken');
+            if (token) {
+                log('✅ Auth token found', 'success');
+            } else {
+                log('❌ No auth token - navigate to http://localhost:3000 and login first', 'error');
+                return;
+            }
+            
+            // 2. Check DOM
+            log('\n📊 2. DOM Elements Check', 'info');
+            checkDOMElements();
+            
+            // 3. Check tabs
+            log('\n📊 3. Tab State Check', 'info');
+            const analyticsTab = document.getElementById('analytics-tab');
+            if (analyticsTab) {
+                // Try to switch to analytics tab
+                const analyticsBtn = document.querySelector('[onclick*="analytics"]');
+                if (analyticsBtn) {
+                    log('Found analytics button, attempting to click...', 'info');
+                    analyticsBtn.click();
+                    
+                    // Wait a moment for the click to process
+                    await new Promise(r => setTimeout(r, 500));
+                    
+                    const display = window.getComputedStyle(analyticsTab).display;
+                    const isActive = analyticsTab.classList.contains('active');
+                    log(`After click - display=${display}, active=${isActive}`, 'info');
+                }
+            }
+            
+            // 4. Check API
+            log('\n📊 4. Analytics API Check', 'info');
+            await checkAnalyticsData();
+            
+            log('\n✅ Diagnostics Complete', 'success');
+        }
+    </script>
+</body>
+</html>
